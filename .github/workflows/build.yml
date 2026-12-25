@@ -2,16 +2,15 @@ name: Build
 run-name: Entropy PR 308 Linux AppImage (d553fc3f)
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  push:
+    branches: [igor/kde-appimage-build]
 
 permissions:
   contents: read
 
 jobs:
   linux:
-    if: github.repository == 'IgorArkhipov/entropy' && github.head_ref == 'igor/kde-appimage-build'
+    if: github.repository == 'IgorArkhipov/entropy'
     runs-on: ubuntu-24.04
     env:
       SOURCE_SHA: d553fc3fbc194fe06d2fb698c1aa1e71e0450ffc
