@@ -1,0 +1,44 @@
+name: Build
+run-name: Entropy PR 308 Linux AppImage (d553fc3f)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    if: github.repository == 'IgorArkhipov/entropy' && github.head_ref == 'igor/kde-appimage-build'
+    runs-on: ubuntu-24.04
+    env:
+      SOURCE_SHA: d553fc3fbc194fe06d2fb698c1aa1e71e0450ffc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify source
+        run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libhidapi-dev libudev-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libgtk-3-dev
+      - name: Build Linux AppImage
+        run: |
+          version="test-${SOURCE_SHA:0:8}"
+          scripts/build_linux_appimage.sh "$version" "dist/test/entropy-$version-x86_64.AppImage"
+          cd dist/test
+          printf '%s\n' "$SOURCE_SHA" > BUILD_COMMIT.txt
+          sha256sum ./*.AppImage > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: entropy-linux-x86_64-${{ env.SOURCE_SHA }}
+          path: dist/test/
+          if-no-files-found: error
+          retention-days: 14
